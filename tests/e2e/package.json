@@ -1,0 +1,14 @@
+{
+  "name": "healthdekho-e2e-evidence",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Playwright script that captures raw evidence screenshots of the running HealthDekho portal",
+  "scripts": {
+    "capture:a": "node capture.mjs a",
+    "capture:b": "node capture.mjs b"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

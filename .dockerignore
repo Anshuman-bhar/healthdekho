@@ -1,0 +1,4 @@
+# Backend image context: allow-list only what the build needs (the frontend builds from its own context).
+*
+!backend/pom.xml
+!backend/src

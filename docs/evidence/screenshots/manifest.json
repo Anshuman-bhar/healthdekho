@@ -1,0 +1,90 @@
+{
+  "generated_by": "tests/e2e/capture.mjs",
+  "raw_unannotated": true,
+  "screenshots": [
+    {
+      "file": "EV-01-dashboard-aarav.png",
+      "route": "/",
+      "user": "aarav.sharma@example.com",
+      "captured_at": "2026-11-24T16:05:25.633+05:30",
+      "description": "Overview showing HDP-2026-0001"
+    },
+    {
+      "file": "EV-02-available-products-aarav.png",
+      "route": "/",
+      "user": "aarav.sharma@example.com",
+      "captured_at": "2026-11-24T16:05:26.340+05:30",
+      "description": "Available products catalog for Aarav (Secure Term excluded)"
+    },
+    {
+      "file": "EV-02b-available-products-rohan.png",
+      "route": "/",
+      "user": "rohan.verma@example.com",
+      "captured_at": "2026-11-24T16:05:30.435+05:30",
+      "description": "Available products catalog for Rohan (all three products)"
+    },
+    {
+      "file": "EV-03a-registration-preview-rohan.png",
+      "route": "/register/:id",
+      "user": "rohan.verma@example.com",
+      "captured_at": "2026-11-24T16:05:32.038+05:30",
+      "description": "Family Health policy preview, total base premium 18,000.00"
+    },
+    {
+      "file": "EV-03b-registration-confirmation-rohan.png",
+      "route": "/register/:id",
+      "user": "rohan.verma@example.com",
+      "captured_at": "2026-11-24T16:05:33.122+05:30",
+      "description": "Registration confirmation, policy HDP-2026-7e2bc598-3713-4e9f-a16d-8d05e779e1d8"
+    },
+    {
+      "file": "EV-04a-payment-receipt-rohan.png",
+      "route": "/policies/HDP-2026-7e2bc598-3713-4e9f-a16d-8d05e779e1d8",
+      "user": "rohan.verma@example.com",
+      "captured_at": "2026-11-24T16:05:35.006+05:30",
+      "description": "500.00 partial payment recorded"
+    },
+    {
+      "file": "EV-04b-policy-summary-remaining-rohan.png",
+      "route": "/policies/HDP-2026-7e2bc598-3713-4e9f-a16d-8d05e779e1d8",
+      "user": "rohan.verma@example.com",
+      "captured_at": "2026-11-24T16:05:36.192+05:30",
+      "description": "Policy summary showing remaining principal 17,500.00"
+    },
+    {
+      "file": "EV-05a-search-aarav-found.png",
+      "route": "/search",
+      "user": "aarav.sharma@example.com",
+      "captured_at": "2026-11-24T16:05:27.811+05:30",
+      "description": "Aarav searches HDP-2026-0001 and finds it"
+    },
+    {
+      "file": "EV-05b-search-rohan-no-result.png",
+      "route": "/search",
+      "user": "rohan.verma@example.com",
+      "captured_at": "2026-11-24T16:05:37.206+05:30",
+      "description": "Rohan searches Aarav's policy number: no matching policies"
+    },
+    {
+      "file": "EV-06-recommendations-unavailable.png",
+      "route": "/recommendations",
+      "user": "rohan.verma@example.com",
+      "captured_at": "2026-11-24T16:06:03.051+05:30",
+      "description": "Recommendations unavailable (backend without AI provider configuration)"
+    },
+    {
+      "file": "EV-15a-live-bedrock-recommendations-meera.png",
+      "route": "/recommendations",
+      "user": "meera.iyer@example.com",
+      "captured_at": "2026-11-24T16:05:42.457+05:30",
+      "description": "Live Amazon Bedrock recommendations (SAVINGS, 120 months, retirement savings)"
+    },
+    {
+      "file": "EV-15b-registered-from-recommendation-meera.png",
+      "route": "/register/:id?item=:itemId",
+      "user": "meera.iyer@example.com",
+      "captured_at": "2026-11-24T16:05:44.432+05:30",
+      "description": "Policy registered from the first recommendation row"
+    }
+  ]
+}

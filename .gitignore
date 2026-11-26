@@ -1,0 +1,61 @@
+.env
+.env.local
+target/
+node_modules/
+dist/
+test-results/
+*.log
+.idea/
+
+# Environment and secrets
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+01-secrets.yaml
+
+# Java / Maven
+**/target/
+*.jar
+*.war
+
+# Node / frontend
+**/node_modules/
+**/dist/
+**/coverage/
+
+# IDE and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local deployment and test artifacts
+.aws-sam/
+terraform.tfstate*
+*.tfvars
+
+# Explicitly exclude local infrastructure secrets
+infra/01-secrets.yaml
+
+# Local agent configuration and generated planning artifacts
+.agents/
+_bmad/
+_bmad-output/
+
+# Infrastructure secrets
+infra/01-secrets.yaml
+
+# Local credentials and environment files
+.env.*
+!.env.example
+
+# Never commit private keys or certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# GitHub agent configuration
+.github/agents/

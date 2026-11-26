@@ -1,0 +1,82 @@
+name: healthdekho
+
+# Full local stack: PostgreSQL + Spring Boot backend + nginx-served React frontend.
+#   docker compose up -d --build
+# Required variables (see README / .env): DB_PASSWORD, JWT_KEY. Optional: AWS_REGION, BEDROCK_MODEL_ID and AWS credentials
+# for recommendations. Nothing secret is stored in this file or in any image.
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: healthdekho
+      POSTGRES_USER: healthdekho
+      # Applied only when the data volume is first created; changing it later does not change the stored password.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD first (see README)}
+    ports:
+      # Loopback only, on a non-default host port so it never collides with a PostgreSQL installed on Windows (5432).
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U healthdekho -d healthdekho"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: healthdekho/backend:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # List form: a bare name (the AWS credential variables) is passed through only if it is set in your shell.
+    environment:
+      - DB_URL=jdbc:postgresql://postgres:5432/healthdekho
+      - DB_USER=healthdekho
+      - DB_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD first (see README)}
+      - JWT_KEY=${JWT_KEY:?Set JWT_KEY first (see README)}
+      # "demo" seeds sample customers and policies. Leave empty for a clean schema; never use demo in production.
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-}
+      - FRONTEND_ORIGIN=http://localhost:${FRONTEND_PORT:-8081}
+      - BUSINESS_ZONE=${BUSINESS_ZONE:-Asia/Kolkata}
+      - AWS_REGION=${AWS_REGION:-}
+      - BEDROCK_MODEL_ID=${BEDROCK_MODEL_ID:-}
+      - BEDROCK_MAX_TOKENS=${BEDROCK_MAX_TOKENS:-600}
+      - AI_DAILY_LIMIT_PER_CUSTOMER=${AI_DAILY_LIMIT_PER_CUSTOMER:-20}
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_SESSION_TOKEN
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  frontend:
+    build:
+      context: frontend
+    image: healthdekho/frontend:local
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      - API_UPSTREAM=http://backend:8080
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8081}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+volumes:
+  # Persistent database storage (docker volume healthdekho_pgdata). `docker compose down` keeps it.
+  pgdata:

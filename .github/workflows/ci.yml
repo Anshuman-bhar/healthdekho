@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: healthdekho_it
+          POSTGRES_USER: healthdekho
+          POSTGRES_PASSWORD: ci-throwaway-db
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U healthdekho"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Test (including real-PostgreSQL integration tests) and package
+        working-directory: backend
+        env:
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/healthdekho_it
+          TEST_DB_USER: healthdekho
+          TEST_DB_PASSWORD: ci-throwaway-db
+        run: mvn -B -ntp verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: backend/target/site/jacoco
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/target/healthdekho-1.0.0.jar
+          retention-days: 7
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install, test and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend and frontend images
+        env:
+          DB_PASSWORD: ci-throwaway-db
+          JWT_KEY: ci-placeholder-not-used-for-build
+        run: docker compose build
+
+  acceptance:
+    needs: [backend]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: healthdekho
+          POSTGRES_USER: healthdekho
+          POSTGRES_PASSWORD: ci-throwaway-db
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U healthdekho"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: backend-jar
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Start backend on a disposable demo database
+        env:
+          DB_PASSWORD: ci-throwaway-db
+          SPRING_PROFILES_ACTIVE: demo
+        run: |
+          export JWT_KEY="$(head -c 32 /dev/urandom | base64)"
+          nohup java -jar healthdekho-1.0.0.jar > backend.log 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/me || true)
+            [ "$code" = "401" ] && exit 0
+            sleep 2
+          done
+          cat backend.log
+          exit 1
+      - name: API acceptance test (writes to the disposable database)
+        env:
+          TEST_API_URL: http://localhost:8080/api/v1
+          DEMO_PASSWORD: DemoHealth123!
+        run: node tests/demo-acceptance.mjs
