@@ -20,4 +20,5 @@ USER 10001:10001
 EXPOSE 8080
 # No secrets are baked in: database, JWT and AWS settings are supplied as environment variables at run time.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
+
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -118,6 +118,34 @@ class RecommendationServiceTest {
         verify(store).record(any(),eq("INVALID_OUTPUT"),eq(List.of()));
     }
 
+    @Test void staleCatalogAfterAValidAnswerIsAConflictNotAnOffer() {
+        var svc = service(json -> OK, List.of(candidate));
+        doReturn(new Result(7, "STALE", clock.instant(), List.of())).when(store).record(any(), eq("SUCCESS"), anyList());
+        assertThatThrownBy(() -> svc.generate(3,input)).isInstanceOfSatisfying(ResponseStatusException.class,
+                ex -> assertThat(ex.getStatusCode().value()).isEqualTo(409));
+    }
+
+    @Test void rejectsAnImplausiblyOldDobAndAnUnconfiguredDeploymentIsLabelled() {
+        var model = mock(RecommendationModel.class);
+        var svc = new RecommendationService(store,model,clock,"",20);
+        assertThatThrownBy(() -> svc.generate(3,new Input(LocalDate.now(clock).minusYears(126),null,null,null)))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+        verifyNoInteractions(model);
+
+        when(store.dob(3)).thenReturn(LocalDate.of(2000,11,21));
+        when(store.candidates(3,25,LocalDate.now(clock))).thenReturn(List.of());
+        svc.generate(3,input);
+        var audit = ArgumentCaptor.forClass(RecommendationStore.Audit.class);
+        verify(store).record(audit.capture(),eq("EMPTY"),eq(List.of()));
+        assertThat(audit.getValue().deployment()).isEqualTo("unconfigured");
+    }
+
+    @Test void resultIsReadThroughTheStoreForTheSameOwner() {
+        var stored = new Result(9, "SUCCESS", clock.instant(), List.of());
+        when(store.result(3,9)).thenReturn(stored);
+        assertThat(new RecommendationService(store,mock(RecommendationModel.class),clock,"synthetic",20).result(3,9)).isSameAs(stored);
+    }
+
     @Test void rejectsFutureDobBeforeProviderOrDatabase() {
         var model = mock(RecommendationModel.class);
         var svc = new RecommendationService(store,model,clock,"synthetic",20);

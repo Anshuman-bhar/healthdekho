@@ -1,0 +1,95 @@
+{
+    "executionRoleArn":  "arn:aws:iam::590507089733:role/healthdekhoTaskExecutionRole",
+    "networkMode":  "awsvpc",
+    "cpu":  "512",
+    "requiresCompatibilities":  [
+                                    "FARGATE"
+                                ],
+    "containerDefinitions":  [
+                                 {
+                                     "image":  "590507089733.dkr.ecr.ap-south-1.amazonaws.com/healthdekho-backend:1.0.1-20261125",
+                                     "secrets":  [
+                                                     {
+                                                         "valueFrom":  "arn:aws:secretsmanager:ap-south-1:590507089733:secret:healthdekho-db-IoiwlY:url::",
+                                                         "name":  "DB_URL"
+                                                     },
+                                                     {
+                                                         "valueFrom":  "arn:aws:secretsmanager:ap-south-1:590507089733:secret:healthdekho-db-IoiwlY:username::",
+                                                         "name":  "DB_USER"
+                                                     },
+                                                     {
+                                                         "valueFrom":  "arn:aws:secretsmanager:ap-south-1:590507089733:secret:healthdekho-db-IoiwlY:password::",
+                                                         "name":  "DB_PASSWORD"
+                                                     },
+                                                     {
+                                                         "valueFrom":  "arn:aws:secretsmanager:ap-south-1:590507089733:secret:healthdekho-jwt-J2Ngap",
+                                                         "name":  "JWT_KEY"
+                                                     }
+                                                 ],
+                                     "environment":  [
+                                                         {
+                                                             "value":  "demo",
+                                                             "name":  "SPRING_PROFILES_ACTIVE"
+                                                         },
+                                                         {
+                                                             "value":  "ap-south-1",
+                                                             "name":  "AWS_REGION"
+                                                         },
+                                                         {
+                                                             "value":  "apac.amazon.nova-lite-v1:0",
+                                                             "name":  "BEDROCK_MODEL_ID"
+                                                         },
+                                                         {
+                                                             "value":  "600",
+                                                             "name":  "BEDROCK_MAX_TOKENS"
+                                                         },
+                                                         {
+                                                             "value":  "20",
+                                                             "name":  "AI_DAILY_LIMIT_PER_CUSTOMER"
+                                                         },
+                                                         {
+                                                             "value":  "Asia/Kolkata",
+                                                             "name":  "BUSINESS_ZONE"
+                                                         },
+                                                         {
+                                                             "value":  "http://localhost:8080",
+                                                             "name":  "FRONTEND_ORIGIN"
+                                                         }
+                                                     ],
+                                     "portMappings":  [
+                                                          {
+                                                              "protocol":  "tcp",
+                                                              "containerPort":  8080
+                                                          }
+                                                      ],
+                                     "command":  [
+                                                     "java",
+                                                     "-jar",
+                                                     "app.jar"
+                                                 ],
+                                     "essential":  true,
+                                     "name":  "backend",
+                                     "logConfiguration":  {
+                                                              "logDriver":  "awslogs",
+                                                              "options":  {
+                                                                              "awslogs-region":  "ap-south-1",
+                                                                              "awslogs-stream-prefix":  "ecs",
+                                                                              "awslogs-group":  "/ecs/healthdekho/backend"
+                                                                          }
+                                                          },
+                                     "healthCheck":  {
+                                                         "retries":  3,
+                                                         "command":  [
+                                                                         "CMD-SHELL",
+                                                                         "curl -fsS http://localhost:8080/actuator/health || exit 1"
+                                                                     ],
+                                                         "timeout":  5,
+                                                         "interval":  30,
+                                                         "startPeriod":  120
+                                                     }
+                                 }
+                             ],
+    "family":  "healthdekho-backend",
+    "taskRoleArn":  "arn:aws:iam::590507089733:role/healthdekhoTaskRole",
+    "memory":  "1024"
+}

@@ -78,6 +78,56 @@ class RulesTest {
         assertThat(i.penaltyAssessed).isEqualByComparingTo("10.01");
     }
 
+    @Test void errorHelpersCarryTheDocumentedHttpStatus() {
+        assertThat(Rules.bad("x").getStatusCode().value()).isEqualTo(400);
+        assertThat(Rules.conflict("x").getStatusCode().value()).isEqualTo(409);
+        assertThat(Rules.missing().getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test void unsupportedFrequencyIsRejected() {
+        assertThatThrownBy(()->Rules.interval("WEEKLY")).isInstanceOf(ResponseStatusException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0.00,false,0.00,PAID", "0.00,true,0.00,PAID", "10.00,true,0.00,OVERDUE", "10.00,false,5.00,PARTIALLY_PAID", "10.00,false,0.00,PENDING"})
+    void paymentStatusPrecedenceIsPaidThenOverdueThenPartialThenPending(String outstanding,boolean overdue,String paid,String expected) {
+        assertThat(Rules.status(new BigDecimal(outstanding),overdue,new BigDecimal(paid))).isEqualTo(expected);
+    }
+
+    @Test void previewRejectsMissingOrInconsistentDatesAndNonPositiveTerms() {
+        var p=term(); var dob=today.minusYears(30);
+        assertThatThrownBy(()->Rules.preview(p,null,today,today)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(()->Rules.preview(p,dob,null,today)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(()->Rules.preview(p,dob,dob.minusDays(1),today)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(()->Rules.preview(p,dob,LocalDate.of(10000,1,1),today)).isInstanceOf(ResponseStatusException.class);
+        var free=term(); free.premium=BigDecimal.ZERO;
+        assertThatThrownBy(()->Rules.preview(free,dob,today,today)).isInstanceOf(ResponseStatusException.class);
+        var uncovered=term(); uncovered.sumInsured=BigDecimal.ZERO;
+        assertThatThrownBy(()->Rules.preview(uncovered,dob,today,today)).isInstanceOf(ResponseStatusException.class);
+        var noTerm=term(); noTerm.termMonths=0;
+        assertThatThrownBy(()->Rules.preview(noTerm,dob,today,today)).isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test void overpaymentIsAConflictAndMoneyRefusesToRound() {
+        var i=new Installment(1,1,today,new BigDecimal("100.00"));
+        assertThatThrownBy(()->Rules.allocate(i,new BigDecimal("100.01"))).isInstanceOfSatisfying(ResponseStatusException.class,
+                e->assertThat(e.getStatusCode().value()).isEqualTo(409));
+        assertThatThrownBy(()->Rules.money(new BigDecimal("1.005"))).isInstanceOf(ArithmeticException.class);
+        assertThat(Rules.money(new BigDecimal("7"))).isEqualTo("7.00");
+    }
+
+    @Test void feeIsNotAssessedWhenNothingIsOwedOrWhileWithinGrace() {
+        var settled=new Installment(1,1,today.minusMonths(3),new BigDecimal("100.00"));
+        settled.principalPaid=new BigDecimal("100.00");
+        settled.assess(today);
+        assertThat(settled.assessedOn).isNull();
+        assertThat(settled.overdue(today)).isFalse();
+        var withinGrace=new Installment(1,2,today.minusDays(10),new BigDecimal("100.00"));
+        withinGrace.assess(today);
+        assertThat(withinGrace.penaltyAssessed).isEqualByComparingTo("0.00");
+        assertThat(withinGrace.overdue(today)).isFalse();
+    }
+
     @Test void canonicalPaymentIdentityIncludesPolicyAndMethodButNormalizesDecimalScale() {
         var amounts=new TreeMap<Long,BigDecimal>(); amounts.put(1L,new BigDecimal("5"));
         var a=LedgerService.fingerprint(10,Contracts.Method.UPI,amounts);
